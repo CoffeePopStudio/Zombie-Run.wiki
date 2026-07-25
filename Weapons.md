@@ -6,9 +6,9 @@
 
 | 操作 | 行为 |
 |---|---|
-| **右键** | 射击（半自动按一次一发，全自动按住连射） |
-| **潜行 + 右键** | 换弹（从背包消耗对应弹药） |
-| **潜行（瞄准 ADS）** | 降低散布和后坐力，移动速度减慢 |
+| **左键** | 射击（AUTO=切换连射, SEMI=单发, BURST=三连发） |
+| **右键** | 切换开镜 ADS（降低散布和后坐力，移动减慢） |
+| **F 键** | 换弹（从背包消耗对应弹药） |
 | **切枪** | 取消换弹/停止连射 |
 
 ## 弹药系统
@@ -49,24 +49,31 @@ custom-weapons:
     sound: ENTITY_GENERIC_EXPLODE  # 射击音效
     hit-sound: ENTITY_ARROW_HIT_PLAYER  # 命中音效
     recoil: [0.3, 0.5, 0.5, 0.7]  # 后坐力数组
-    automatic: false               # 是否全自动
+    fire-mode: AUTO                # AUTO / SEMI / BURST
+    bolt-type: OPEN_BOLT           # OPEN_BOLT / CLOSED_BOLT / MANUAL_ACTION
+    burst-count: 3                 # BURST 模式每轮发射数
+    aim-time: 0.15                 # ADS 过渡时间（秒），0 = 瞬间
     spread-per-shot: 0.0           # 连射散布递增
 ```
 
 | 参数 | 说明 |
 |---|---|
+| `fire-mode` | `AUTO` 左键切换连射 / `SEMI` 每按一次一发 / `BURST` 三连发 |
+| `bolt-type` | `OPEN_BOLT` 直接扣弹匣 / `CLOSED_BOLT` 膛弹+弹匣 / `MANUAL_ACTION` 射击后自动拉栓 |
+| `burst-count` | BURST 模式每轮发射数（默认 3） |
+| `aim-time` | ADS 平滑过渡时间秒数（0 = 瞬间开镜） |
 | `recoil` | 按射击次数索引取用，超出取最后一个值 |
 | `spread-per-shot` | 连射时每发增加的额外散布 |
 | `pellets` | 每次射击弹丸数（默认 1，霰弹枪 >1 且散布更大） |
-| `automatic` | true 时按住右键连续射击 |
 | `custom-model-data` | 需配合资源包，物品显示自定义模型 |
 
 ## 命中检测
 
 - 射线追踪（`rayTraceEntities`）检测玩家实体
-- **爆头**：命中位置 Y > 实体 Y + 1.5 → 伤害 × headshot-mult
+- **爆头**：命中 Y 在 `[eyeY - 0.4, eyeY + 0.3]` → 伤害 × headshot-mult
 - 爆头有冷却（每个攻击者-受害者对独立），防止刷屏
 - 只对僵尸/母体造成伤害，同队免伤
+- **伤害浮字**：命中目标时在目标头顶显示 TextDisplay 伤害数字（金色=爆头, 红色=普攻），12 tick 自动消失
 
 ## 商店
 
