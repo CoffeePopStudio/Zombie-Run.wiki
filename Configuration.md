@@ -18,57 +18,67 @@ game:
 
 ## 门定义
 
+全局默认参数：
+```yaml
+doors:
+  default-duration: 15          # 全局默认 duration（秒），单扇门可覆盖
+```
+
+单扇门配置：
 ```yaml
 doors:
   door_1:
     x1: 10; y1: 64; z1: 10    # 对角坐标 1
     x2: 10; y2: 66; z2: 20    # 对角坐标 2
-    door-number: 1             # 门编号（决定顺序）
+    door-number: 1             # 门编号（normal 模式自动分配）
     mode: normal               # normal / player / zombie / start
-    delay: 5                   # 开门倒计时（秒）
-    close-time: 15             # 关门倒计时（秒）
-    material: STONE            # 关门时恢复的方块材质
+    duration: 15               # 开门+关门倒计时秒数（默认取 default-duration）
     use-scan-data: true        # 使用扫描数据精确恢复方块（推荐）
+    group: subway_line1        # 门组名（可选）
 ```
 
-| mode | 行为 |
-|---|---|
-| `normal` | 普通门，人类通过按钮触发 |
-| `player` | 开局时自动对人类开启 |
-| `zombie` | 开局延迟后对僵尸开启 |
-| `start` | 游戏开始即开启 |
+| mode | 门号 | 行为 |
+|---|---|---|
+| `normal` | 自动递增 | 普通门，人类通过按钮触发 |
+| `player` | 无 | 开局时自动对人类开启 |
+| `zombie` | 无 | 开局延迟后对僵尸开启 |
+| `start` | 无 | 游戏开始即开启 |
 
 ### 特殊传送行为
 
-关门后自动触发电梯/地铁/机场专线传送：
+关门后自动触发电梯/地铁/机场专线传送。**支持人类和僵尸独立目标坐标**：
 
 ```yaml
 doors:
+  door_subway:
+    door-number: 1
+    mode: normal
+    group: subway_line1        # 门组
+    special-behavior:
+      type: SUBWAY
+      line-name: "1号线"
+      human-target-x: 500
+      human-target-y: 20
+      human-target-z: 500
+      zombie-target-x: 490    # 僵尸目标（可选，不设则不传僵尸）
+      zombie-target-y: 20
+      zombie-target-z: 500
+      departure-msg: "<aqua>{line}即将发车……</aqua>"
+      arrival-msg: "<green>{line}已到站，请有序下车</green>"
+
   door_elevator:
-    door-number: 7
+    door-number: 2
     mode: normal
     special-behavior:
       type: ELEVATOR
-      target-y: 48             # 电梯目标 Y 坐标
-      countdown: 5             # 到达倒计时
-      departure-msg: "&e电梯即将到达……"
-      arrival-msg: "&a电梯已到达"
-
-  door_subway:
-    door-number: 8
-    mode: normal
-    special-behavior:
-      type: SUBWAY
-      target-x: 500            # 地铁目标坐标
-      target-y: 20
-      target-z: 500
-      line-name: "1号线"
-      countdown: 10            # 发车倒计时
-      departure-msg: "&b%s即将发车，请站稳扶好……"
-      arrival-msg: "&a%s已到站，请有序下车"
+      human-target-y: 48
+      zombie-target-y: 48      # 僵尸目标楼层（可选）
+      countdown: 5
+      departure-msg: "<yellow>电梯即将到达……</yellow>"
+      arrival-msg: "<green>电梯已到达</green>"
 ```
 
-> 也可通过 `/zr door behavior set` 命令配置，无需手动编辑。详见 [门系统](Door-System)。
+> 也可通过 `/zr door behavior set` 命令 + postool 配置，无需手动编辑。详见 [门系统](Door-System)。
 
 ## 按钮定义
 

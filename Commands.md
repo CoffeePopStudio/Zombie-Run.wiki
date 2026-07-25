@@ -14,54 +14,77 @@
 
 ## 门管理 `/zr doors`
 
+### 选区工具
+
+```bash
+/zr postool                     获得木棍选区棒（再输一次关闭）
+左键方块 → pos1                  第一个角
+右键方块 → pos2                  第二个角
+```
+
+> postool 选区同时用于门的两个角坐标和特殊行为的目标坐标。
+
 ### 添加门
 
 ```bash
-/zr doors add <x1> <y1> <z1> <x2> <y2> <z2> <mode> [门号] [delay]
+# postool 选区后（推荐）
+/zr doors add normal                         # 自动分配门号，默认 duration
+/zr doors add normal -g subway_line1 20      # 门组 + duration=20
+/zr doors add player                         # 人类起始门
+/zr doors add zombie                         # 僵尸起始门
+
+# 手打坐标（兼容旧方式）
+/zr doors add <x1> <y1> <z1> <x2> <y2> <z2> <mode>
 ```
 
 | mode | 说明 |
 |---|---|
-| `normal` | 普通门，人类通过按钮触发，需要门号和 delay |
-| `player` | 开局时自动对人类开启 |
-| `zombie` | 开局时延迟对僵尸开启 |
-| `start` | 游戏开始时自动开启 |
-
-示例：
-```bash
-/zr doors add 10 64 10 10 66 20 normal 1 5
-```
+| `normal` | 普通门，人类通过按钮触发。门号自动递增 |
+| `player` | 开局自动对人类开启（无门号） |
+| `zombie` | 开局延迟对僵尸开启（无门号） |
+| `start` | 游戏开始时自动开启（无门号） |
 
 > 添加时自动扫描门区域所有方块，关门时精确恢复原始方块。
 
-### 其他操作
+### 编辑 / 其他操作
 
 ```bash
-/zr doors remove <门名>       删除门
-/zr doors list                列出所有门
-/zr doors reset <门名>        重置门为关闭状态
+/zr doors edit <门名> duration <秒>         # 修改开关门倒计时
+/zr doors edit <门名> door-number <新号>     # 修改门号
+/zr doors edit <门名> group <新组名>         # 修改所属组
+
+/zr doors info <门名>                       # 查看详情
+/zr doors list                              # 列出所有门
+/zr doors remove <门名>                     # 删除门
+/zr doors reset <门名>                      # 重置为关闭状态
 ```
 
 ## 门特殊行为 `/zr door behavior`
 
-关门后自动触发传送（电梯/地铁/机场专线）。
+关门后自动触发传送（电梯/地铁/机场专线）。**支持人类和僵尸独立目标坐标**。
+
+使用 `/zr postool` 选区后可直接用选区坐标，无需手打：
 
 ```bash
-# 电梯：垂直传送到目标 Y（保持 XZ 不变）
-/zr door behavior set <门名> elevator <target-y> [countdown默认5]
+# postool：pos1 = 人类目标，pos2 = 僵尸目标（可选）
 
-# 地铁：传送到绝对坐标
-/zr door behavior set <门名> subway <x> <y> <z> ["线路名"] [countdown默认10]
+# 地铁：立即传送到绝对坐标
+/zr door behavior set <门号> subway "线路名"
+/zr door behavior set <门号> subway "线路名" <hx> <hy> <hz> [zx] [zy] [zz]
+
+# 电梯：垂直传送到目标 Y（保持 XZ 不变）
+/zr door behavior set <门号> elevator
+/zr door behavior set <门号> elevator <人类Y> [僵尸Y]
 
 # 机场专线：延迟传送
-/zr door behavior set <门名> airport <x> <y> <z> [delay-ticks默认60]
+/zr door behavior set <门号> airport [delayTicks]
 
 # 查看 / 移除
-/zr door behavior info <门名>
-/zr door behavior remove <门名>
+/zr door behavior info <门号>
+/zr door behavior remove <门号>
 ```
 
-> 详见 [门系统](Door-System#特殊传送行为)。
+> 按门号操作，同组门自动全部生效。详见 [门系统](Door-System#特殊传送行为)。
 
 ## 按钮管理 `/zr buttons`
 
