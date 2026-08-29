@@ -1,162 +1,205 @@
 # 命令参考
 
-所有管理命令需要 `zombie.run.admin` 权限。
+当前为 **v2** 命令体系。
 
-## 主命令 `/zr`
+- 管理命令需要 `zombie.run.v2.admin`
+- 玩家命令需要 `zombie.run.v2.player`
+- v1 兼容命令 `/zr` 会自动映射到 `/zr2`
 
-```
-/zr help                查看帮助
-/zr start               手动开始游戏
-/zr reload              热重载配置文件
-/zr debug               切换 Debug 模式（免费商店）
-/zr reset               重置所有玩家数据
-```
-
-## 门管理 `/zr doors`
-
-### 选区工具
+## 主命令
 
 ```bash
-/zr postool                     获得木棍选区棒（再输一次关闭）
-左键方块 → pos1                  第一个角
-右键方块 → pos2                  第二个角
+/zr2 help               查看帮助
+/zr2 version            查看版本
+/zr2 reload             热重载 settings/arena/weapon/tasks/combat/stamina
+/zr2 debug              切换 debug 日志（管理员）
+/zr2 lobby              返回当前世界等待大厅
 ```
 
-> postool 选区同时用于门的两个角坐标和特殊行为的目标坐标。
+## 懒人建门 `/zr2 door add`
 
-### 添加门
+推荐流程：
 
 ```bash
-# postool 选区后（推荐）
-/zr doors add normal                         # 自动分配门号，默认 duration
-/zr doors add normal -g subway_line1 20      # 门组 + duration=20
-/zr doors add player                         # 人类起始门
-/zr doors add zombie                         # 僵尸起始门
-
-# 手打坐标（兼容旧方式）
-/zr doors add <x1> <y1> <z1> <x2> <y2> <z2> <mode>
+/zr2 postool
+# 左键选墙面一个角
+# 右键选墙面另一个角
+# 然后站在“玩家等门的那一侧”
+/zr2 door add normal
 ```
 
-| mode | 说明 |
+- 当前世界没有 arena 时，会自动创建 arena
+- 会自动推断 `axis`（墙面法线/穿行方向）
+- 会自动推断 `front`（终点侧；你站在起点侧，front 自动设为另一侧）
+- `axis` / `front` 也可以手动指定
+
+门模式：
+
+| 模式 | 说明 |
 |---|---|
-| `normal` | 普通门，人类通过按钮触发。门号自动递增 |
-| `player` | 开局自动对人类开启（无门号） |
-| `zombie` | 开局延迟对僵尸开启（无门号） |
-| `start` | 游戏开始时自动开启（无门号） |
+| `normal` | 普通门，人类通过按钮触发，自动分配门号 |
+| `player` | 人类起始门，开局自动开启（无门号） |
+| `zombie` | 僵尸起始门，开局延迟开启（无门号） |
+| `start` | START 门，游戏开始即开启（无门号） |
 
-> 添加时自动扫描门区域所有方块，关门时精确恢复原始方块。
-
-### 编辑 / 其他操作
+示例：
 
 ```bash
-/zr doors edit <门名> duration <秒>         # 修改开关门倒计时
-/zr doors edit <门名> door-number <新号>     # 修改门号
-/zr doors edit <门名> group <新组名>         # 修改所属组
+# 普通门
+/zr2 door add normal
 
-/zr doors info <门名>                       # 查看详情
-/zr doors list                              # 列出所有门
-/zr doors remove <门名>                     # 删除门
-/zr doors reset <门名>                      # 重置为关闭状态
+# 人类起始门
+/zr2 door add player
+
+# 僵尸起始门
+/zr2 door add zombie
+
+# START 门
+/zr2 door add start
+
+# 手动指定 arena 和 axis/front
+/zr2 door add --arena mymap 10 64 100 10 64 120 x positive
 ```
 
-## 门特殊行为 `/zr door behavior`
-
-关门后自动触发传送（电梯/地铁/机场专线）。**支持人类和僵尸独立目标坐标**。
-
-使用 `/zr postool` 选区后可直接用选区坐标，无需手打：
+v1 兼容写法：
 
 ```bash
-# postool：pos1 = 人类目标，pos2 = 僵尸目标（可选）
-
-# 地铁：立即传送到绝对坐标
-/zr door behavior set <门号> subway "线路名"
-/zr door behavior set <门号> subway "线路名" <hx> <hy> <hz> [zx] [zy] [zz]
-
-# 电梯：垂直传送到目标 Y（保持 XZ 不变）
-/zr door behavior set <门号> elevator
-/zr door behavior set <门号> elevator <人类Y> [僵尸Y]
-
-# 机场专线：延迟传送
-/zr door behavior set <门号> airport [delayTicks]
-
-# 查看 / 移除
-/zr door behavior info <门号>
-/zr door behavior remove <门号>
+/zr doors add normal
+/zr doors add player
+/zr doors add zombie
+/zr doors add start
 ```
 
-> 按门号操作，同组门自动全部生效。详见 [门系统](Door-System#特殊传送行为)。
-
-## 按钮管理 `/zr buttons`
+## 门管理
 
 ```bash
-# 添加普通开门按钮
-/zr buttons add <x> <y> <z> normal <门号>
-
-# 添加撤离按钮（直升机）
-/zr buttons add <x> <y> <z> escape
-
-# 删除 / 列出
-/zr buttons remove <名称>
-/zr buttons list
+/zr2 door list [世界]
+/zr2 door info <id>
+/zr2 door test <id>
+/zr2 door trigger <门号>
+/zr2 door remove <id>
+/zr2 door edit <id> [--open N] [--close N] [--group G] [--mode MODE] [--number N]
+/zr2 door reset
+/zr2 door behavior info <id>
+/zr2 door behavior set <id> <elevator|subway|airport> [--human x,y,z] [--zombie x,y,z] [--line name] [--countdown n]
+/zr2 door behavior remove <id>
 ```
 
-## 重生点管理 `/zr spawn`
+## 按钮管理
 
 ```bash
-/zr spawn wait                  # 等待大厅重生点
-/zr spawn player                # 人类开局重生点
-/zr spawn zombie                # 僵尸重生点
-/zr spawn alpha                 # 母体重生点
-/zr spawn door-player <门号>   # 关门时门外的玩家重生点
-/zr spawn door-zombie <门号>   # 关门时门外的僵尸重生点
-/zr spawn remove <名称>         # 删除
-/zr spawn list                  # 列出
+/zr2 button add [--arena <名称>] <x> <y> <z> normal <门号...>
+/zr2 button add [--arena <名称>] <x> <y> <z> escape
+/zr2 button remove <id>
+/zr2 button list [世界]
 ```
 
-> 坐标自动使用执行命令时玩家所站位置。
-
-## 玩家命令
-
-| 命令 | 说明 | 权限 |
-|---|---|---|
-| `/zr shop` | 打开武器商店 | 玩家 |
-| `/zr select <编号>` | 选择预购武器（开局发放） | 玩家 |
-| `/zr unselect` | 取消预购 | 玩家 |
-| `/zr randomgun` | 随机抽取一把枪 | 玩家 |
-| `/zr lobby` | 返回等待大厅 | 玩家 |
-| `/zr profile [玩家]` | 查看档案（等级/称号/统计） | 玩家 |
-| `/zr quest` | 查看任务面板 | 玩家 |
-| `/zr title [称号名]` | 装备/打开称号选择 | 玩家 |
-| `/zr transfer <玩家>` | 送硬币给其他玩家 | 玩家 |
-
-## 经济命令 `/zr coins`
+## 重生点管理
 
 ```bash
-/zr coins add <玩家> <数量>    增加硬币
-/zr coins remove <玩家> <数量> 扣除硬币
-/zr coins set <玩家> <数量>    设置硬币
-/zr coins get <玩家>           查询硬币
-/zr coins top                  查看排行榜
+/zr2 respawn add [--arena <名称>] <type> <x> <y> <z> [door-number] [yaw] [pitch]
+/zr2 respawn remove <id>
+/zr2 respawn list [世界]
 ```
 
-## XP 管理 `/zr xp` / `/zr level`
+`type`：`WAIT` / `PLAYER` / `ZOMBIE` / `ZOMBIE_MAIN` / `DOOR_PLAYER` / `DOOR_ZOMBIE`
+
+## 对局管理
 
 ```bash
-/zr xp add <玩家> <数量>       增加经验
-/zr xp set <玩家> <数量>       设置经验
-/zr level set <玩家> <等级>    设置等级
+/zr2 game list
+/zr2 game status <世界>
+/zr2 game start <世界>
+/zr2 game end <世界> <human|zombie>
+/zr2 game reset <世界>
 ```
 
-## 调试命令
+## 武器管理
 
 ```bash
-/doorperf                      过门检测性能测试
-/zr weapon create <id> <material> <damage> <price>   创建新武器配置
+/zr2 weapon list
+/zr2 weapon info <id>
+/zr2 weapon add <id> <type> <category> <price> [name]
+/zr2 weapon remove <id>
+/zr2 weapon give <id>
+/zr2 weapon random [category]
+/zr2 weapon select <id>
+/zr2 weapon unselect
+```
+
+## 玩家数据 / 经济
+
+```bash
+/zr2 profile [玩家]
+/zr2 coins add <数量>
+/zr2 coins give <玩家> <数量>
+/zr2 coins remove <玩家> <数量>
+/zr2 coins set <玩家> <数量>
+/zr2 coins get <玩家>
+/zr2 coins spend <数量>
+/zr2 coins transfer <玩家> <数量>
+/zr2 coins top [数量]
+/zr2 xp add <玩家> <数量>
+/zr2 xp set <玩家> <数量>
+/zr2 level set <玩家> <等级>
+/zr2 reset <玩家>
+/zr2 title set <玩家> [称号]
+/zr2 title clear <玩家>
+```
+
+## GUI / 任务
+
+```bash
+/zr2 menu profile
+/zr2 menu shop
+/zr2 menu tasks
+/zr2 menu titles
+/zr2 task list
+/zr2 task claim <任务id>
+```
+
+## MapFlow 地图流程
+
+```bash
+/zr2 mapflow list
+/zr2 mapflow info <arena>
+/zr2 mapflow init <arena>
+/zr2 mapflow set <arena> <key> <value>
+/zr2 mapflow stage add <arena> <id> <门号...> [label]
+/zr2 mapflow stage set <arena> <id> <门号...>
+/zr2 mapflow stage next <arena> <id> <nextId|none>
+/zr2 mapflow stage remove <arena> <id>
+/zr2 mapflow finish <arena> door <门号>
+/zr2 mapflow finish <arena> extraction
+/zr2 mapflow remove <arena>
+```
+
+## v1 迁移
+
+```bash
+/zr2 v1 migrate
+/zr2 v1 migrate-data [--overwrite]
+```
+
+## v1 兼容命令
+
+以下 `/zr` 命令会自动映射到 v2：
+
+```bash
+/zr doors ...          → /zr2 door ...
+/zr buttons ...        → /zr2 button ...
+/zr spawn ...          → /zr2 respawn ...
+/zr start              → /zr2 game start <当前世界>
+/zr shop               → /zr2 menu shop
+/zr quest              → /zr2 task list
+/zr randomgun          → /zr2 weapon random
+/zr select <id>        → /zr2 weapon select <id>
+/zr unselect           → /zr2 weapon unselect
+/zr transfer <玩家> <金额> → /zr2 coins transfer ...
+/zr migrate            → /zr2 v1 migrate
 ```
 
 ## PlaceholderAPI 占位符
-
-如果安装了 PlaceholderAPI，以下占位符可用：
 
 | 占位符 | 值 |
 |---|---|
@@ -164,7 +207,11 @@
 | `%zombierun_zombie_count%` | 僵尸数量 |
 | `%zombierun_alpha_zombie_name%` | 母体名称 |
 | `%zombierun_alpha_zombie_health%` | 母体血量 |
+| `%zombierun_alpha_zombie_max_health%` | 母体最大血量 |
+| `%zombierun_alpha_zombie_health_percent%` | 母体血量百分比 |
 | `%zombierun_game_state%` | 游戏状态 |
+| `%zombierun_time_left%` | 剩余时间（秒） |
+| `%zombierun_progress%` | MapFlow 进度 |
 | `%zombierun_level%` | 当前等级 |
 | `%zombierun_xp%` | 当前经验 |
 | `%zombierun_title%` | 装备的称号 |
